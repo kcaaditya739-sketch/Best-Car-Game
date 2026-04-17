@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Car Game</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#111;color:#fff;text-align:center;}
+#gameArea{position:relative;width:350px;height:600px;margin:20px auto;background:#222;overflow:hidden;border:4px solid white;}
+.car{position:absolute;width:50px;height:100px;top:500px;left:150px;background:url('https://cdn-icons-png.flaticon.com/512/743/743922.png') no-repeat center/cover;}
+.enemy{position:absolute;width:50px;height:100px;background:url('https://cdn-icons-png.flaticon.com/512/744/744465.png') no-repeat center/cover;}
+.roadLine{position:absolute;width:10px;height:100px;background:white;left:50%;transform:translateX(-50%);} 
+.controls button{margin:5px;width:60px;height:60px;font-size:20px;}
+</style>
+</head>
+<body>
+<h2>🚗 Advanced Car Game</h2>
+<div id="score">Score: 0</div>
+<button id="startBtn" class="btn btn-success">Start</button>
+<div id="gameArea"></div>
+
+<!-- Mobile Controls -->
+<div class="controls d-md-none">
+<br>
+<button onclick="press('ArrowLeft')">⬅️</button>
+<button onclick="press('ArrowUp')">⬆️</button>
+<button onclick="press('ArrowRight')">➡️</button><br>
+<button onclick="press('ArrowDown')">⬇️</button>
+</div>
+
+<script>
+const gameArea=document.getElementById('gameArea');
+const scoreDisplay=document.getElementById('score');
+const startBtn=document.getElementById('startBtn');
+
+let player={speed:5,score:0,start:false};
+let keys={ArrowLeft:false,ArrowRight:false,ArrowUp:false,ArrowDown:false};
+
+function press(key){keys[key]=true;setTimeout(()=>keys[key]=false,100);} // mobile tap
+
+document.addEventListener('keydown',e=>{if(keys.hasOwnProperty(e.key)){keys[e.key]=true;e.preventDefault();}});
+document.addEventListener('keyup',e=>{if(keys.hasOwnProperty(e.key))keys[e.key]=false;});
+window.addEventListener('blur',()=>{for(let k in keys)keys[k]=false;});
+
+startBtn.onclick=startGame;
+
+function startGame(){
+ gameArea.innerHTML='';player.start=true;player.score=0;player.speed=5;
+ let car=document.createElement('div');car.classList.add('car');gameArea.appendChild(car);
+ player.x=150;player.y=500;player.car=car;
+
+ for(let i=0;i<5;i++){let line=document.createElement('div');line.classList.add('roadLine');line.y=i*150;line.style.top=line.y+'px';gameArea.appendChild(line);} 
+
+ for(let i=0;i<3;i++){let enemy=document.createElement('div');enemy.classList.add('enemy');enemy.y=(i+1)*-300;enemy.style.top=enemy.y+'px';enemy.style.left=Math.random()*300+'px';gameArea.appendChild(enemy);} 
+
+ requestAnimationFrame(gameLoop);
+}
+
+function moveLines(){document.querySelectorAll('.roadLine').forEach(l=>{if(l.y>=600)l.y-=750;l.y+=player.speed;l.style.top=l.y+'px';});}
+
+function isCollide(a,b){let ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return !(ar.bottom<br.top||ar.top>br.bottom||ar.right<br.left||ar.left>br.right);} 
+
+function moveEnemy(car){document.querySelectorAll('.enemy').forEach(e=>{
+ if(isCollide(car,e)){player.start=false;alert('Game Over! Score: '+player.score);} 
+ if(e.y>=600){e.y=-300;e.style.left=Math.random()*300+'px';player.score++;}
+ e.y+=player.speed;e.style.top=e.y+'px';});}
+
+function gameLoop(){
+ if(player.start){
+  moveLines();
+
+  if(keys.ArrowLeft && player.x>0)player.x-=player.speed;
+  if(keys.ArrowRight && player.x<300)player.x+=player.speed;
+  if(keys.ArrowUp && player.y>0)player.y-=player.speed;
+  if(keys.ArrowDown && player.y<500)player.y+=player.speed;
+
+  player.car.style.left=player.x+'px';
+  player.car.style.top=player.y+'px';
+
+  moveEnemy(player.car);
+
+  // speed increase
+  if(player.score>0 && player.score%5===0) player.speed=5+Math.floor(player.score/5);
+
+  scoreDisplay.innerText='Score: '+player.score;
+  requestAnimationFrame(gameLoop);
+ }
+}
+</script>
+</body>
+</html>
